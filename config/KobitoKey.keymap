@@ -85,15 +85,18 @@
         /* レイヤータップ（D/Fキー用）:
            レイヤー先（レイヤー2のF1〜F12、レイヤー5のショートカット等）に左手側のキーが
            多数含まれるため、手の限定(hold-trigger-key-positions)を外して全キー有効化。
-           ※ただし、高速タイピング時の誤ホールド（意図しないレイヤー発動）対策でもあるため、
-             実運用で誤判定が増えないか様子見中。誤爆が多い場合は判定時間や条件の再調整を検討。 */
+           【誤爆対策】balanced だと「D押下中に次のキーをタップ」しただけでホールド判定され、
+           例: ローマ字「desu」でDが消え、Sがレイヤー5の Option(Alt)+← になって飛んでいた。
+           - tap-preferred: 200ms以上押し続けた時だけレイヤー発動（ロール入力は必ずタップ）
+           - require-prior-idle-ms: 直前のキー入力から150ms以内に押されたら必ずタップ扱い */
 
         hml_lt: home_row_layer_left {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            flavor = "balanced";
+            flavor = "tap-preferred";
             tapping-term-ms = <200>;
             quick-tap-ms = <150>;
+            require-prior-idle-ms = <150>;
             bindings = <&mo>, <&kp>;
         };
 
