@@ -6,8 +6,8 @@
 ZMKファームウェア + トラックボール×2（左右分割）搭載のカスタムキーボード用コンフィグです。
 
 > [!NOTE]
-> **現在のブランチ: `feature/trackball-text-cursor`**
-> 機能重視の構成。`main` にテキストカーソル・水平スクロール・Bluetooth再接続を追加し、LEDウィジェット・Prospector連携をON。
+> **現在のブランチ: `feature/trackball-text-cursor-no-prospector`**
+> `feature/trackball-text-cursor` からProspector連携（BLE広告）だけをOFFにした構成。LEDウィジェットはON。
 
 ## キーマップ
 
