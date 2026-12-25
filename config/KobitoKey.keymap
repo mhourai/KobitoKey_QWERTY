@@ -38,6 +38,19 @@
 &mkp_input_listener { input-processors = <&zip_temp_layer 3 5000>; };
 
 / {
+    macros {
+        /* 現在アクティブなプロファイルに関わらず、BLE通信を一度リセット・再接続するマクロ */
+        bt_reconnect: bt_reconnect {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            wait-ms = <100>;
+            bindings
+                = <&bt BT_NXT>             /* 次のプロファイルへ切り替えて現通信を切断 */
+                , <&macro_wait_time 100>   /* 100ms 待機 */
+                , <&bt BT_PRV>;            /* 元のプロファイルへ戻して再接続を要求 */
+        };
+    };
+
     behaviors {
         /* Positional Hold-Tap: 反対の手のキーが押された時だけホールド判定する。
            同じ手でのロール入力時の誤ホールド（誤Shift・誤レイヤー）を防止する。
@@ -72,15 +85,18 @@
         /* レイヤータップ（D/Fキー用）:
            レイヤー先（レイヤー2のF1〜F12、レイヤー5のショートカット等）に左手側のキーが
            多数含まれるため、手の限定(hold-trigger-key-positions)を外して全キー有効化。
-           ※ただし、高速タイピング時の誤ホールド（意図しないレイヤー発動）対策でもあるため、
-             実運用で誤判定が増えないか様子見中。誤爆が多い場合は判定時間や条件の再調整を検討。 */
+           【誤爆対策】balanced だと「D押下中に次のキーをタップ」しただけでホールド判定され、
+           例: ローマ字「desu」でDが消え、Sがレイヤー5の Option(Alt)+← になって飛んでいた。
+           - tap-preferred: 200ms以上押し続けた時だけレイヤー発動（ロール入力は必ずタップ）
+           - require-prior-idle-ms: 直前のキー入力から150ms以内に押されたら必ずタップ扱い */
 
         hml_lt: home_row_layer_left {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            flavor = "balanced";
+            flavor = "tap-preferred";
             tapping-term-ms = <200>;
             quick-tap-ms = <150>;
+            require-prior-idle-ms = <150>;
             bindings = <&mo>, <&kp>;
         };
 
@@ -127,6 +143,44 @@
             tapping-term-ms = <200>;
             bindings = <&hmr RSHIFT MINUS>, <&sk RSHFT>;
         };
+
+        /* position 30 (左下一番端のWindowsキー) 用:
+           通常タップ時は LEFT_GUI、1秒以上じーっと長押しした時だけ BLE再接続マクロを発動。
+           tap-preferred により、Win+E などのショートカット操作中は長押しにならず誤爆を防ぐ。 */
+
+        gui_bt_reset: gui_bt_reset {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <1000>;
+            bindings = <&bt_reconnect>, <&kp>;
+        };
+
+        /* position 0 (レイヤー0のQキー) 用:
+           通常タップ時は文字「Q」、500ms長押しした時だけレイヤー9（左手トラボの左右スクロール）を発動。
+           tap-preferred により、通常のタイピング中は即座に文字「Q」として送出され誤爆を防ぐ。 */
+
+        lt_scroll_q: layer_tap_scroll_q {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <500>;
+            quick-tap-ms = <175>;
+            bindings = <&mo>, <&kp>;
+        };
+
+        /* position 22 (レイヤー0のCキー) 用:
+           通常タップ時は文字「C」、500ms長押しした時だけレイヤー8（右手トラボのテキストカーソル）を発動。
+           tap-preferred により、通常のタイピング中は即座に文字「C」として送出され誤爆を防ぐ。 */
+
+        lt_cursor_c: layer_tap_cursor_c {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <500>;
+            quick-tap-ms = <175>;
+            bindings = <&mo>, <&kp>;
+        };
     };
 
     combos {
@@ -164,10 +218,10 @@
 
         default_layer {
             bindings = <
-&kp Q              &kp W      &kp E        &kp R              &kp T                 &kp Y              &kp U              &kp I             &kp O             &kp P
-&hml LEFT_SHIFT A  &kp S      &hml_lt 5 D  &hml_lt 2 F        &kp G                 &kp H              &kp J              &kp K             &kp L             &td_rshift_minus
-&hml LEFT_SHIFT Z  &kp X      &kp C        &kp V              &kp B                 &kp N              &kp M              &kp COMMA         &kp DOT           &hmr LEFT_SHIFT SLASH
-&kp LEFT_GUI       &kp SPACE  &kp LCTRL    &hml LEFT_ALT TAB  &mt LEFT_SHIFT GRAVE  &lt_thumb 2 ENTER  &lt_thumb 1 SPACE  &mt SPACE DELETE  &td_sticky_shift  &hmr LALT SLASH
+&lt_scroll_q 9 Q   &kp W                 &kp E        &kp R              &kp T                 &kp Y              &kp U              &kp I             &kp O             &kp P
+&hml LEFT_SHIFT A  &kp S                 &hml_lt 5 D  &hml_lt 2 F        &kp G                 &kp H              &kp J              &kp K             &kp L             &td_rshift_minus
+&hml LEFT_SHIFT Z  &kp X                 &lt_cursor_c 8 C  &kp V         &kp B                 &kp N              &kp M              &kp COMMA         &kp DOT           &hmr LEFT_SHIFT SLASH
+&gui_bt_reset 0 LEFT_GUI  &kp SPACE  &kp LCTRL    &hml LEFT_ALT TAB  &mt LEFT_SHIFT GRAVE  &lt_thumb 2 ENTER  &lt_thumb 1 SPACE  &mt SPACE DELETE  &td_sticky_shift  &hmr LALT SLASH
             >;
         };
 
@@ -195,7 +249,7 @@
             label = "MOUSE";
             bindings = <
 &trans    &trans     &trans     &trans    &trans  &trans  &trans  &mkp MB1  &mkp MB2  &trans
-&sk LGUI  &sk LSHFT  &sk LCTRL  &sk LALT  &trans  &trans  &trans  &trans    &trans    &trans
+&trans    &trans     &trans     &trans    &trans  &trans  &trans  &trans    &trans    &trans
 &trans    &trans     &trans     &trans    &trans  &trans  &trans  &trans    &trans    &trans
 &trans    &trans     &trans     &trans    &to 0   &trans  &trans  &trans    &trans    &to 0
             >;
@@ -241,6 +295,28 @@
             >;
 
             label = "tabswitch";
+        };
+
+        layer_8 {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &mkp MB1  &mkp MB2  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans    &trans    &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans    &trans    &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans    &trans    &trans
+            >;
+
+            label = "text_cursor";
+        };
+
+        layer_9 {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+
+            label = "left_hscroll";
         };
     };
 };
